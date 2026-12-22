@@ -64,13 +64,13 @@ flowchart LR
 
 | 층 | 역할 | 코드 |
 |---|---|---|
-| **View** | `UIBase<TRefs>`. `Refs` 열거형의 이름 = 프리팹 자식 이름(계약). `View.Button(Refs.X)`처럼 꺼내 쓰고, 사건을 알린다. 코드로 만든 글자·그림은 `Styled`에 등록 | `Scripts/UI` |
-| **UIManager** | 네 층의 수명과 표시. Root(한 장) · Panel(쌓임: 아래 창은 흐려지고 입력을 받지 않으며, 정한 깊이를 넘으면 꺼진다. Panel이 열린 동안 Root도 키보드·패드 입력을 받지 않고, 닫으면 연 순간의 포커스로 돌아간다) · Page(Owner 안의 교체 영역, Owner가 닫히면 같이 닫힘) · Overlay(쌓이지 않음, 여럿 동시에 — 알림·엔딩). 컨텍스트·디스플레이가 바뀌면 보이는 것만 다시 적용 | `Scripts/UI/UIManager.*.cs` |
-| **Presentation** | 화면 하나가 *어떻게 보이는지*의 데이터: 기본값 + 조건부 Variant 규칙 | `Scripts/Presentation` |
-| **Resolver** | `(Presentation, UIContext, DisplayContext) → Resolved → Patch 목록`. Unity 전역 상태(`Screen`, `Application`)를 읽지 않아 같은 입력은 같은 결과. 선택 과정을 Trace로 남긴다 | `Scripts/Presentation/UIResolver.cs`, `Rules/` |
-| **Applier** | 패치가 바꾸는 값(폰트·크기·색·앵커·그림·버튼 상태 그림)의 원래 값을 기억했다가, 다시 적용할 때 먼저 되돌린다. 테마를 오가도 값이 누적되지 않는다 | `Scripts/Presentation/Patches` |
-| **Display** | 해상도·Safe Area·플랫폼의 스냅샷(`DisplayContext`)과 화면비 등급(Compact·Standard·Wide·UltraWide). 해상도가 바뀌면 `UIDisplayRefreshDriver`가 다시 적용 | `Scripts/Display` |
-| **Localization** | CSV 한 장(`key, en-US, ko-KR …`). 프리팹 글자는 `{화면 이름}.{Ref 이름}` 키로 자동 치환 | `Scripts/Localization` |
+| **View** | `UIBase<TRefs>`. `Refs` 열거형의 이름 = 프리팹 자식 이름(계약). `View.Button(Refs.X)`처럼 꺼내 쓰고, 사건을 알린다. 코드로 만든 글자·그림은 `Styled`에 등록 | `Runtime/UI` |
+| **UIManager** | 네 층의 수명과 표시. Root(한 장) · Panel(쌓임: 아래 창은 흐려지고 입력을 받지 않으며, 정한 깊이를 넘으면 꺼진다. Panel이 열린 동안 Root도 키보드·패드 입력을 받지 않고, 닫으면 연 순간의 포커스로 돌아간다) · Page(Owner 안의 교체 영역, Owner가 닫히면 같이 닫힘) · Overlay(쌓이지 않음, 여럿 동시에 — 알림·엔딩). 컨텍스트·디스플레이가 바뀌면 보이는 것만 다시 적용 | `Runtime/UI/UIManager.*.cs` |
+| **Presentation** | 화면 하나가 *어떻게 보이는지*의 데이터: 기본값 + 조건부 Variant 규칙 | `Runtime/Presentation` |
+| **Resolver** | `(Presentation, UIContext, DisplayContext) → Resolved → Patch 목록`. Unity 전역 상태(`Screen`, `Application`)를 읽지 않아 같은 입력은 같은 결과. 선택 과정을 Trace로 남긴다 | `Runtime/Presentation/UIResolver.cs`, `Rules/` |
+| **Applier** | 패치가 바꾸는 값(폰트·크기·색·앵커·그림·버튼 상태 그림)의 원래 값을 기억했다가, 다시 적용할 때 먼저 되돌린다. 테마를 오가도 값이 누적되지 않는다 | `Runtime/Presentation/Patches` |
+| **Display** | 해상도·Safe Area·플랫폼의 스냅샷(`DisplayContext`)과 화면비 등급(Compact·Standard·Wide·UltraWide). 해상도가 바뀌면 `UIDisplayRefreshDriver`가 다시 적용 | `Runtime/Display` |
+| **Localization** | CSV 한 장(`key, en-US, ko-KR …`). 프리팹 글자는 `{화면 이름}.{Ref 이름}` 키로 자동 치환 | `Runtime/Localization` |
 
 ## 핵심 설계
 
@@ -228,7 +228,7 @@ ked-presentation-runtime(아래 "실사용")의 비주얼 노벨 UI 화면 12개
 | `Validate Screens` | 프로젝트의 화면 프리팹과 Presentation 검사 — Refs 이름이 정확히 하나인가(등록하는 화면은 빠짐도), Presentation 오브젝트 이름 = 파일 이름. 손으로 만든 프리팹도 같이 본다. 배치 모드 `-executeMethod UIScreenValidation.ValidateBatch` |
 | `Clear Dynamic Font Data` | 디스크에 부푼 채 있는 동적 글꼴(Clear Dynamic Data On Build 켬)을 지금 비우고 저장. 평소에는 저장 직전에 저절로 비운다(`UIDynamicFontGuard`) |
 
-### 화면 짓기 도구 — `Editor/UI/Authoring`
+### 화면 짓기 도구 — `Editor/Authoring`
 
 빌드 명세로 화면 프리팹을 짓는 앱이 쓰는 부품([docs/AUTHORING.md](docs/AUTHORING.md)). 자리 · 저장 · 검사만 맡고, 그림 · 글꼴 · 버튼의 모양은 게임의 부품 키트가 정한다. 화면 목록과 빌드 순서도 앱의 빌드 메뉴가 쥔다.
 
@@ -255,10 +255,10 @@ ked-presentation-runtime(아래 "실사용")의 비주얼 노벨 UI 화면 12개
 
 ## 실사용: ked-presentation-runtime
 
-비주얼 노벨 연출 런타임의 예제 UI 화면 12개(Root 2 · Panel 6 · Page 4)를 이 프레임워크 위에 다시 세웠다. 프레임워크는 복사해 들였고(원본과 차이 0), 화면은 C# **빌드 명세**로 정의해 빌더가 그 프로젝트의 Unity로 프리팹을 짓는다 — AI가 화면 스크립트와 명세를 쓰고, 개발자가 Unity에서 검수했다. 화면 하나의 코드 · 프리팹 · 그림 · Presentation을 한 묶음으로 둔다.
+비주얼 노벨 연출 런타임의 예제 UI 화면 12개(Root 2 · Panel 6 · Page 4)를 이 프레임워크 위에 다시 세웠다. 초기에는 프레임워크를 복사해 들였고, 화면은 C# **빌드 명세**로 정의해 빌더가 그 프로젝트의 Unity로 프리팹을 짓는다 — AI가 화면 스크립트와 명세를 쓰고, 개발자가 Unity에서 검수했다. 화면 하나의 코드 · 프리팹 · 그림 · Presentation을 한 묶음으로 둔다.
 
 - 원칙으로 정리한 것: [docs/AUTHORING.md](docs/AUTHORING.md) — 명세가 원본, 프리팹은 산출물, 화면 묶음, 특수 화면, 검사, 배포, 사람의 역할
-- 이 레포로 되돌린 것: 버튼 위 끌기를 목록에 넘기기, Panel 아래 Root 입력 막기, Panel을 닫으면 포커스 되돌리기, 복사 안내(아래 "요구 사항"), 빌더의 공용 부분(위 "화면 짓기 도구" — ked의 빌더는 그것을 쓰고 부품 모양 · 명세 · 앱 빌드만 남겼다). 범위와 다음 일은 [docs/PLAN_from-ked.md](docs/PLAN_from-ked.md)
+- 이 레포로 되돌린 것: 버튼 위 끌기를 목록에 넘기기, Panel 아래 Root 입력 막기, Panel을 닫으면 포커스 되돌리기, 설치 안내, 빌더의 공용 부분(위 "화면 짓기 도구" — ked의 빌더는 그것을 쓰고 부품 모양 · 명세 · 앱 빌드만 남겼다). 범위와 다음 일은 [docs/PLAN_from-ked.md](docs/PLAN_from-ked.md)
 - 그 화면 묶음을 이 레포의 샘플로 들였다(위 "비주얼 노벨 UI 샘플"). 묶음과 재생 런타임에 매인 앱 부분을 ked에서 먼저 나눴고, Adaptive UI 데모는 그 자리를 내주고 걷었다 — [docs/PLAN_vn-sample.md](docs/PLAN_vn-sample.md)
 
 ## 설계 결정
@@ -272,42 +272,20 @@ ked-presentation-runtime(아래 "실사용")의 비주얼 노벨 UI 화면 12개
 - **공유 값은 한 곳에.** 글꼴·색·스프라이트 변형은 `UIThemeAssets` 하나. 화면의 ThemeSpec에는 역할 크기만 남는다.
 - **화면은 명세로 짓는다.** 화면 스크립트와 빌드 명세가 원본이고, 프리팹은 빌더가 그 프로젝트의 Unity로 만드는 산출물이다. AI도 사람도 프리팹의 직렬화 데이터를 손으로 쓰지 않고, 사람은 결과를 보고 판정한다. 명세로 나타내기 어려운 화면만 프리팹을 직접 만들되 같은 `UIBase<TRefs>`와 같은 검사를 쓴다 — [docs/AUTHORING.md](docs/AUTHORING.md)
 
-## 폴더
+## 설치와 폴더
 
-```text
-Assets/
-├─ Scripts/
-│  ├─ UI/             UIManager(Root·Panel·Page·Overlay), UIBase<TRefs>, UIContext, 사건 배선, Safe Area, 데이터 키·Refs 검사
-│  │  ├─ Animations/  화면 전환(아이리스), 버튼 연출·피드백, 연출 곡선, 튕김, 막대 채움, 숫자 올리기
-│  │  └─ Widgets/     코드 UI 도우미, 끌기·확대 뷰, 행 툴팁
-│  ├─ Presentation/   Spec, Resolver, Variant 규칙, Patch(Theme·Layout·Image), Text/Image Binding, Styled, 공유 디자인 에셋
-│  ├─ Display/        DisplayContext, 화면비 등급, 해상도 변화 감지
-│  └─ Localization/   Localizer(CSV), ViewTexts
-├─ Editor/UI/         Binding 스캐너·빌더·검사, View Key 검사 (에디터 asmdef UIPresentationFlow.Editor)
-│  └─ Authoring/      화면 짓기 도구 — 시안 좌표 노드, 저장, Presentation, 그림 이름, 화면 묶음, 화면 검사, 동적 글꼴
-├─ Shaders/           화면 전환 아이리스
-└─ Demo/
-   ├─ BlackHole/      블랙홀 키우기 UI 데모(화면·프리팹·에셋·흐름·씬 빌더, 일시 정지 창의 빌드 명세)
-   └─ VisualNovel/    비주얼 노벨 UI 샘플
-      ├─ KedUI/       ked의 VN UI 묶음 복사본(Common · Screens/{화면}/Scripts·Editor·Prefabs·Presentation·Sprites)
-      └─ App/         데모 앱(흐름 · 가짜 재생 · 선택지 항목 · 글자 표 · 빌드 메뉴 · 씬)
+게임 프로젝트와 이 저장소를 같은 부모 폴더에 두고 게임의 `Packages/manifest.json`에 아래 항목을 추가한다.
+
+```json
+"com.ked.ui-presentation-flow": "file:../../UIPresentationFlow/Assets/UIPresentationFlow"
 ```
 
-## 요구 사항
+- `Assets/UIPresentationFlow/Runtime`에 화면 관리, 표현 규칙, 표시 상태, 현지화와 셰이더가 있다.
+- `Assets/UIPresentationFlow/Editor`에 바인딩 생성, 화면 제작과 검사 도구가 있다.
+- `Assets/Demo`의 BlackHole과 VisualNovel은 원본 Unity 프로젝트에서만 사용한다. 이 프로젝트는 Assets의 코드를 직접 컴파일한다.
+- 기존 사본을 사용하는 프로젝트는 원본과 같은 GUID인지 확인하고 중복된 사본을 제거한다. 같은 어셈블리를 두 번 불러올 수 없다.
 
-- Unity **6000.6.2f1**, `com.unity.ugui` 2.6.0(TextMeshPro 포함)
-- 블랙홀 데모: Input System 1.20.0, URP 17.6.0(배경 셰이더)
-- 비주얼 노벨 샘플: Input System 1.20.0
-
-UPM 패키지가 아니다. 다른 프로젝트에서는 `Scripts/UI` · `Scripts/Presentation` · `Scripts/Display` · `Scripts/Localization` · `Scripts/UIPresentationFlow.Runtime.asmdef` · `Editor/UI` · `Shaders`를 복사해 쓴다. 데모 폴더는 필요 없다. 코드는 Unity 6000.3(ugui 2.0)에서도 컴파일된다(ked-presentation-runtime에서 확인).
-
-복사할 때(ked-presentation-runtime에서 겪은 것):
-
-- **폴더 층을 그대로 둔다** — `Scripts/`와 `Editor/`가 형제여야 한다. Unity는 asmdef 아래의 `Editor` 폴더를 에디터 전용으로 보지 않는다. ked에서는 `Scripts/` 층을 걷었다가 에디터 코드가 런타임 어셈블리에 섞였다(그때 `Editor/UI`에는 asmdef가 없었다 — 지금은 에디터 asmdef가 있어 섞이지는 않는다). 층을 그대로 두면 원본과 대조도 쉽다.
-- **`.meta`째 복사한다** — GUID가 원본과 같아야 화면 프리팹의 스크립트 참조가 이어진다.
-- **asmdef는 고치지 않는다**(`autoReferenced: true`). 들이는 프로젝트에 같은 전역 이름(`UIBase` · `UIManager` 등)이 이미 있으면 그쪽을 먼저 걷는다.
-- **에셋은 내리지 않는다** — 이 레포(6000.6)에서 직렬화한 프리팹·에셋을 낮은 버전으로 옮기지 않는다. 코드와 셰이더만 들이고 에셋은 그 프로젝트에서 만든다.
-- **원본 커밋의 blob을 풀어 `diff -r`로 차이 0을 확인한다.** 작업 트리에는 커밋하지 않은 변경이 섞일 수 있다.
+패키지의 최소 대상은 Unity 6000.3과 uGUI 2.0.0이다. 데모 프로젝트는 Unity 6000.6.2f1, uGUI 2.6.0, Input System 1.20.0을 사용한다. 블랙홀 데모에는 URP 17.6.0이 필요하다.
 
 ## 글꼴
 

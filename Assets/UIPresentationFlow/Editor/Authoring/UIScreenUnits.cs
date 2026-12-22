@@ -18,14 +18,28 @@ using UnityEditor;
 public sealed class UIScreenUnits
 {
     private readonly string[] _allowedOutside;
+    private readonly string _scriptScreensDir;
+    private readonly string _scriptCommonDir;
 
     // allowedOutside: 묶음이 가리켜도 되는 묶음 밖의 폴더(이 프레임워크, 게임 쪽 프레임워크 …).
     // Packages/와 내장 리소스는 늘 된다.
     public UIScreenUnits(string screensDir, string commonDir, params string[] allowedOutside)
     {
-        ScreensDir = screensDir.TrimEnd('/');
-        CommonDir = commonDir.TrimEnd('/');
+        _scriptScreensDir = ScreensDir = screensDir.TrimEnd('/');
+        _scriptCommonDir = CommonDir = commonDir.TrimEnd('/');
         _allowedOutside = Array.ConvertAll(allowedOutside ?? Array.Empty<string>(), dir => dir.TrimEnd('/'));
+    }
+
+    // 패키지의 화면 스크립트와 프로젝트가 편집하는 에셋을 분리한다.
+    // 기존 생성자는 명세와 에셋이 한 묶음에 있는 프로젝트에서도 그대로 쓸 수 있다.
+    public UIScreenUnits WithOutput(string screensDir, string commonDir)
+        => new UIScreenUnits(this, screensDir, commonDir);
+
+    private UIScreenUnits(UIScreenUnits source, string screensDir, string commonDir)
+        : this(screensDir, commonDir, source._allowedOutside)
+    {
+        _scriptScreensDir = source._scriptScreensDir;
+        _scriptCommonDir = source._scriptCommonDir;
     }
 
     public string ScreensDir { get; }
@@ -33,18 +47,19 @@ public sealed class UIScreenUnits
 
     #region 생성물 자리
 
-    // 화면 스크립트가 {screens}/{묶음}/Scripts/ 바로 아래에 있으면 그 묶음 폴더, 아니면 null.
+    // 화면의 원본 묶음 이름을 가져와 출력 쪽의 같은 묶음 폴더를 돌려준다.
     public string UnitOf(Type viewType)
     {
         string script = ScriptPath(viewType);
-        if (script == null || !script.StartsWith(ScreensDir + "/", StringComparison.Ordinal))
+        if (script == null || !script.StartsWith(_scriptScreensDir + "/", StringComparison.Ordinal))
             return null;
 
         string dir = Path.GetDirectoryName(script)?.Replace('\\', '/');
         if (dir == null || !dir.EndsWith("/Scripts", StringComparison.Ordinal))
             return null;
 
-        return dir.Substring(0, dir.Length - "/Scripts".Length);
+        string unit = dir.Substring(0, dir.Length - "/Scripts".Length);
+        return ScreensDir + unit.Substring(_scriptScreensDir.Length);
     }
 
     public string PrefabPath(Type viewType, string name, string fallbackDir)
@@ -99,10 +114,15 @@ public sealed class UIScreenUnits
 
     private bool IsAllowed(string unit, string dependency)
     {
+        // 다른 화면의 원본을 참조하는 실수는 원본이 패키지 안에 있어도 검사한다.
+        if (dependency.StartsWith(_scriptScreensDir + "/", StringComparison.Ordinal))
+            return dependency.StartsWith(_scriptScreensDir + unit.Substring(ScreensDir.Length) + "/", StringComparison.Ordinal);
+
         if (!dependency.StartsWith("Assets/", StringComparison.Ordinal))
             return true;
 
         if (dependency.StartsWith(unit + "/", StringComparison.Ordinal) ||
+            dependency.StartsWith(_scriptCommonDir + "/", StringComparison.Ordinal) ||
             dependency.StartsWith(CommonDir + "/", StringComparison.Ordinal))
             return true;
 
@@ -117,12 +137,12 @@ public sealed class UIScreenUnits
 
     #endregion
 
-    private static string ScriptPath(Type type)
+    private string ScriptPath(Type type)
     {
-        if (type == null)
+        if (type == null || !AssetDatabase.IsValidFolder(_scriptScreensDir))
             return null;
 
-        foreach (string guid in AssetDatabase.FindAssets($"t:MonoScript {type.Name}"))
+        foreach (string guid in AssetDatabase.FindAssets($"t:MonoScript {type.Name}", new[] { _scriptScreensDir }))
         {
             string path = AssetDatabase.GUIDToAssetPath(guid);
             MonoScript script = AssetDatabase.LoadAssetAtPath<MonoScript>(path);
