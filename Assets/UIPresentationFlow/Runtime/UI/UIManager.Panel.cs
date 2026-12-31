@@ -99,7 +99,7 @@ public sealed partial class UIManager
             blocksRaycasts: false,
             alpha: 0f);
 
-        afterClosed?.Invoke(popped);
+        Closed(popped, afterClosed);
 
         if (_panelStack.Count > 0)
         {
@@ -148,7 +148,7 @@ public sealed partial class UIManager
                 blocksRaycasts: false,
                 alpha: 0f);
 
-            afterClosed?.Invoke(popped);
+            Closed(popped, afterClosed);
         }
 
         return selectionInTarget;

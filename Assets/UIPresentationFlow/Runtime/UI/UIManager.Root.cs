@@ -24,7 +24,7 @@ public sealed partial class UIManager
 
             SetVisible(previousRoot, false);
 
-            afterClosed?.Invoke(previousRoot);
+            Closed(previousRoot, afterClosed);
         }
 
         CurrentRoot = root;

@@ -60,7 +60,7 @@ public sealed partial class UIManager
         _overlayPresentations.Remove(overlay);
         SetVisible(overlay, false);
 
-        afterClosed?.Invoke(overlay);
+        Closed(overlay, afterClosed);
         return overlay;
     }
 
@@ -73,7 +73,7 @@ public sealed partial class UIManager
             ClosePage(overlay);
             _overlayPresentations.Remove(overlay);
             SetVisible(overlay, false);
-            afterClosed?.Invoke(overlay);
+            Closed(overlay, afterClosed);
         }
     }
 

@@ -46,7 +46,7 @@ public sealed partial class UIManager
             current.Page != page)
         {
             SetVisible(current.Page, false);
-            current.AfterClosed?.Invoke(current.Page);
+            Closed(current.Page, current.AfterClosed);
         }
 
         _pagesByOwner[owner] = new PageState
@@ -81,7 +81,7 @@ public sealed partial class UIManager
 
         SetVisible(state.Page, false);
 
-        state.AfterClosed?.Invoke(state.Page);
+        Closed(state.Page, state.AfterClosed);
 
         return state.Page;
     }

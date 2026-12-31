@@ -1,0 +1,7 @@
+{
+    "name": "UIPresentationFlow.Lifetime.Tests",
+    "references": ["UIPresentationFlow.Runtime", "Unity.TextMeshPro", "UnityEngine.UI"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "autoReferenced": false
+}
